@@ -124,6 +124,7 @@ module csr_tb;
         .input_meas_vact(12'h345),
         .input_meas_htotal(12'habc),
         .input_meas_vtotal(12'hdef),
+        .input_debug(8'he7),
         .debug_memif_state(8'h5a),
         .debug_fifo_state(8'hc3),
         .dbg_spi_req_wen(dbg_spi_req_wen),
@@ -248,6 +249,8 @@ module csr_tb;
         expect8(read_value, 8'h0d, "input measured vtotal high");
         spi_read_reg8(`CSR_INPUT_MEAS_VTOT_LO, read_value);
         expect8(read_value, 8'hef, "input measured vtotal low");
+        spi_read_reg8(`CSR_INPUT_DEBUG, read_value);
+        expect8(read_value, 8'he7, "input debug readback");
         spi_read_reg8(`CSR_DEBUG_MEMIF_STATE, read_value);
         expect8(read_value, 8'h5a, "memif debug state readback");
         spi_read_reg8(`CSR_DEBUG_FIFO_STATE, read_value);

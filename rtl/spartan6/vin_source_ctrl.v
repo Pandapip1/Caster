@@ -12,6 +12,7 @@ module vin_source_ctrl(
     input  wire       rst,
     input  wire [1:0] request_source,
     input  wire       live_valid,
+    input  wire       live_present,
     input  wire       live_vsync,
     input  wire       internal_frame_done,
     input  wire       memif_quiescent,
@@ -106,7 +107,7 @@ module vin_source_ctrl(
             end
         end
         SRC_LIVE: begin
-            if (!request_is_live || !live_valid || request_changed)
+            if (!request_is_live || !live_present || request_changed)
                 state <= SRC_LOST;
         end
         SRC_LOST: begin

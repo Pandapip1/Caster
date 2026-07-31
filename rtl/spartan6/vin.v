@@ -52,6 +52,8 @@ module vin(
     output wire [11:0]  fpdlink_meas_vact,
     output wire [11:0]  fpdlink_meas_htotal,
     output wire [11:0]  fpdlink_meas_vtotal,
+    output wire         dpi_present,
+    output wire         fpdlink_present,
     output wire         dpi_vsync_raw,
     output wire         fpdlink_vsync_raw,
     output wire         vi_fifo_full,
@@ -133,6 +135,8 @@ module vin(
 
     assign dpi_vsync_raw = v_dpi_vsync;
     assign fpdlink_vsync_raw = v_fpdlink_vsync;
+    assign dpi_present = v_dpi_valid;
+    assign fpdlink_present = v_fpdlink_valid;
 
     video_timing_monitor dpi_monitor (
         .clk(v_dpi_pclk),

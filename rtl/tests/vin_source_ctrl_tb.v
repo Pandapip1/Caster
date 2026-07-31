@@ -14,6 +14,7 @@ module vin_source_ctrl_tb;
     reg rst;
     reg [1:0] request_source;
     reg live_valid;
+    reg live_present;
     reg live_vsync;
     reg internal_frame_done;
     reg memif_quiescent;
@@ -38,6 +39,7 @@ module vin_source_ctrl_tb;
         .rst(rst),
         .request_source(request_source),
         .live_valid(live_valid),
+        .live_present(live_present),
         .live_vsync(live_vsync),
         .internal_frame_done(internal_frame_done),
         .memif_quiescent(memif_quiescent),
@@ -70,6 +72,7 @@ module vin_source_ctrl_tb;
             rst = 1'b1;
             request_source = REQ_INTERNAL;
             live_valid = 1'b0;
+            live_present = 1'b0;
             live_vsync = 1'b0;
             internal_frame_done = 1'b0;
             memif_quiescent = 1'b0;
@@ -90,6 +93,7 @@ module vin_source_ctrl_tb;
 
         request_source = REQ_DPI;
         live_valid = 1'b1;
+        live_present = 1'b1;
         repeat (2) tick();
         if (!internal_selected || stop_new_frame)
             fail("waits for internal frame boundary before quiesce");
@@ -115,6 +119,11 @@ module vin_source_ctrl_tb;
             fail("valid live enters DPI live state");
 
         live_valid = 1'b0;
+        repeat (3) tick();
+        if (!live_selected || live_lost || selected_source !== SRC_DPI)
+            fail("live ignores validator flicker while clock remains present");
+
+        live_present = 1'b0;
         tick();
         if (!live_lost || state_dbg !== STATE_LOST ||
                 selected_source !== SRC_DPI || internal_selected)
@@ -129,6 +138,7 @@ module vin_source_ctrl_tb;
         reset_ctrl();
         request_source = REQ_DPI;
         live_valid = 1'b1;
+        live_present = 1'b1;
         internal_frame_done = 1'b1;
         memif_quiescent = 1'b1;
         tick();

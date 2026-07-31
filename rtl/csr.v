@@ -76,6 +76,7 @@ module csr(
     input wire [11:0] input_meas_vact,
     input wire [11:0] input_meas_htotal,
     input wire [11:0] input_meas_vtotal,
+    input wire [7:0] input_debug,
     input wire [7:0] debug_memif_state,
     input wire [7:0] debug_fifo_state,
     // Debug
@@ -178,6 +179,7 @@ module csr(
         (spi_req_addr == `CSR_INPUT_MEAS_HTOT_LO) ? input_meas_htotal[7:0] :
         (spi_req_addr == `CSR_INPUT_MEAS_VTOT_HI) ? {4'd0, input_meas_vtotal[11:8]} :
         (spi_req_addr == `CSR_INPUT_MEAS_VTOT_LO) ? input_meas_vtotal[7:0] :
+        (spi_req_addr == `CSR_INPUT_DEBUG) ? input_debug :
         (spi_req_addr == `CSR_DEBUG_MEMIF_STATE) ? debug_memif_state :
         (spi_req_addr == `CSR_DEBUG_FIFO_STATE) ? debug_fifo_state :
         8'd0;

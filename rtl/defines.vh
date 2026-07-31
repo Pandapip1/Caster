@@ -71,6 +71,7 @@
 `define CSR_INPUT_MEAS_VTOT_LO  8'd141
 `define CSR_DEBUG_MEMIF_STATE   8'd142
 `define CSR_DEBUG_FIFO_STATE    8'd143
+`define CSR_INPUT_DEBUG         8'd144
 
 // FB operations
 // Redraw:

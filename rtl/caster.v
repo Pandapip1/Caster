@@ -67,6 +67,7 @@ module caster(
     input  wire [11:0]  input_meas_vact,
     input  wire [11:0]  input_meas_htotal,
     input  wire [11:0]  input_meas_vtotal,
+    input  wire [7:0]   input_debug,
     input  wire [7:0]   debug_memif_state,
     input  wire [7:0]   debug_fifo_state,
     // Debug output
@@ -205,6 +206,7 @@ module caster(
         .input_meas_vact(input_meas_vact),
         .input_meas_htotal(input_meas_htotal),
         .input_meas_vtotal(input_meas_vtotal),
+        .input_debug(input_debug),
         .debug_memif_state(debug_memif_state),
         .debug_fifo_state(debug_fifo_state),
         .dbg_spi_req_wen(dbg_spi_req_wen),

@@ -145,6 +145,8 @@ module top(
     wire [11:0] fpdlink_meas_vact;
     wire [11:0] fpdlink_meas_htotal;
     wire [11:0] fpdlink_meas_vtotal;
+    wire dpi_present;
+    wire fpdlink_present;
     wire dpi_vsync_raw;
     wire fpdlink_vsync_raw;
     wire vi_fifo_full;
@@ -190,6 +192,8 @@ module top(
         .fpdlink_meas_vact(fpdlink_meas_vact),
         .fpdlink_meas_htotal(fpdlink_meas_htotal),
         .fpdlink_meas_vtotal(fpdlink_meas_vtotal),
+        .dpi_present(dpi_present),
+        .fpdlink_present(fpdlink_present),
         .dpi_vsync_raw(dpi_vsync_raw),
         .fpdlink_vsync_raw(fpdlink_vsync_raw),
         .vi_fifo_full(vi_fifo_full),
@@ -494,8 +498,10 @@ module top(
 
     wire dpi_stable_epdc;
     wire dpi_supported_epdc;
+    wire dpi_present_epdc;
     wire fpdlink_stable_epdc;
     wire fpdlink_supported_epdc;
+    wire fpdlink_present_epdc;
     wire dpi_vsync_epdc;
     wire fpdlink_vsync_epdc;
     wire [11:0] dpi_meas_hact_epdc;
@@ -519,6 +525,12 @@ module top(
         .oclk(clk_epdc),
         .out(dpi_supported_epdc)
     );
+    mu_dsync dpi_present_sync (
+        .iclk(1'b0),
+        .in(dpi_present),
+        .oclk(clk_epdc),
+        .out(dpi_present_epdc)
+    );
     mu_dsync fpdlink_stable_sync (
         .iclk(1'b0),
         .in(fpdlink_stable),
@@ -530,6 +542,12 @@ module top(
         .in(fpdlink_supported),
         .oclk(clk_epdc),
         .out(fpdlink_supported_epdc)
+    );
+    mu_dsync fpdlink_present_sync (
+        .iclk(1'b0),
+        .in(fpdlink_present),
+        .oclk(clk_epdc),
+        .out(fpdlink_present_epdc)
     );
     mu_dsync dpi_vsync_sync (
         .iclk(1'b0),
@@ -582,6 +600,7 @@ module top(
     localparam SRC_INTERNAL = 3'd0;
     localparam SRC_DPI = 3'd1;
     localparam SRC_FPDLINK = 3'd2;
+    localparam LIVE_FALLBACK_DELAY_BITS = 25;
 
     wire input_force_internal = input_ctrl[0];
     wire input_request_dpi = input_ctrl[1];
@@ -593,6 +612,8 @@ module top(
             input_request_dpi ? REQ_DPI :
             (input_request_auto && fpdlink_supported_epdc) ? REQ_FPDLINK :
             (input_request_auto && dpi_supported_epdc) ? REQ_DPI :
+            (input_request_auto && fpdlink_present_epdc) ? REQ_FPDLINK :
+            (input_request_auto && dpi_present_epdc) ? REQ_DPI :
             REQ_INTERNAL;
     wire [1:0] selected_live_source =
             (source_select == SRC_FPDLINK) ? REQ_FPDLINK :
@@ -607,9 +628,24 @@ module top(
     wire requested_supported =
             (requested_source == REQ_FPDLINK) ? fpdlink_supported_epdc :
             (requested_source == REQ_DPI) ? dpi_supported_epdc : 1'b1;
+    wire requested_present =
+            (requested_source == REQ_FPDLINK) ? fpdlink_present_epdc :
+            (requested_source == REQ_DPI) ? dpi_present_epdc : 1'b1;
     wire requested_vsync =
             (requested_source == REQ_FPDLINK) ? fpdlink_vsync_epdc :
             (requested_source == REQ_DPI) ? dpi_vsync_epdc : 1'b1;
+    wire requested_live = requested_source != REQ_INTERNAL;
+    reg [LIVE_FALLBACK_DELAY_BITS-1:0] live_fallback_count = 0;
+    wire live_fallback_count_done = &live_fallback_count;
+    wire live_fallback_wait = requested_live && requested_present &&
+            !requested_stable && !requested_supported;
+    wire live_fallback_valid = live_fallback_wait && live_fallback_count_done;
+    always @(posedge clk_epdc) begin
+        if (epdc_rst || !live_fallback_wait)
+            live_fallback_count <= 0;
+        else if (!live_fallback_count_done)
+            live_fallback_count <= live_fallback_count + 1'b1;
+    end
     wire live_selected;
     wire internal_selected;
     wire live_lost;
@@ -619,7 +655,9 @@ module top(
         .clk(clk_epdc),
         .rst(epdc_rst),
         .request_source(requested_source),
-        .live_valid(requested_supported && (requested_source != REQ_INTERNAL)),
+        .live_valid(requested_live &&
+                (requested_supported || live_fallback_valid)),
+        .live_present(requested_live && requested_present),
         .live_vsync(requested_vsync),
         .internal_frame_done(frame_done),
         .memif_quiescent(memif_quiescent),
@@ -689,6 +727,15 @@ module top(
     wire [11:0] input_meas_vtotal =
             (requested_source == REQ_FPDLINK) ? fpdlink_meas_vtotal_epdc :
             (requested_source == REQ_DPI) ? dpi_meas_vtotal_epdc : 12'd0;
+    wire [7:0] input_debug = {
+        requested_live,
+        live_fallback_valid,
+        live_fallback_count_done,
+        live_fallback_wait,
+        fpdlink_present_epdc,
+        dpi_present_epdc,
+        requested_source
+    };
     wire [7:0] debug_memif_state = {
         memif_quiescent,
         debug_memif_state_mif_epdc
@@ -755,6 +802,7 @@ module top(
         .input_meas_vact(input_meas_vact),
         .input_meas_htotal(input_meas_htotal),
         .input_meas_vtotal(input_meas_vtotal),
+        .input_debug(input_debug),
         .debug_memif_state(debug_memif_state),
         .debug_fifo_state(debug_fifo_state),
         // Debugging
