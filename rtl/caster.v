@@ -61,6 +61,8 @@ module caster(
     output wire         frame_done,
     output wire [11:0]  cfg_hact,
     output wire [11:0]  cfg_vact,
+    output wire [11:0]  cfg_htotal,
+    output wire [11:0]  cfg_vtotal,
     output wire [7:0]   input_ctrl,
     input  wire [7:0]   input_status,
     input  wire [11:0]  input_meas_hact,
@@ -992,6 +994,8 @@ endgenerate
             (scan_h_cnt == htotal - 1) && (scan_v_cnt == vtotal - 1);
     assign cfg_hact = hact;
     assign cfg_vact = vact;
+    assign cfg_htotal = {1'b0, htotal};
+    assign cfg_vtotal = {1'b0, vtotal};
 
     assign dbg_scan_state = scan_state;
     assign dbg_scan_h_cnt = scan_h_cnt;

@@ -16,6 +16,8 @@ module video_timing_monitor(
     input  wire        de,
     input  wire [11:0] exp_hact,
     input  wire [11:0] exp_vact,
+    input  wire [11:0] exp_htotal,
+    input  wire [11:0] exp_min_vtotal,
     output reg         stable,
     output reg         supported,
     output reg [11:0]  meas_hact,
@@ -92,7 +94,9 @@ module video_timing_monitor(
                 stable <= stable_frames_next >= 4'd3;
                 supported <= (stable_frames_next >= 4'd3) &&
                         (final_frame_hact == exp_hact) &&
-                        (final_frame_vact == exp_vact);
+                        (final_frame_vact == exp_vact) &&
+                        (meas_htotal == exp_htotal) &&
+                        (final_frame_vtotal >= exp_min_vtotal);
                 prev_hact <= final_frame_hact;
                 prev_vact <= final_frame_vact;
                 prev_htotal <= meas_htotal;

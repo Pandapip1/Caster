@@ -131,8 +131,12 @@ module top(
     wire frame_done;
     wire [11:0] cfg_hact;
     wire [11:0] cfg_vact;
+    wire [11:0] cfg_htotal;
+    wire [11:0] cfg_vtotal;
     wire [11:0] expected_live_hact = {cfg_hact[10:0], 1'b0};
     wire [11:0] expected_live_vact = cfg_vact;
+    wire [11:0] expected_live_htotal = {cfg_htotal[10:0], 1'b0};
+    wire [11:0] expected_live_min_vtotal = cfg_vtotal;
     wire dpi_stable;
     wire dpi_supported;
     wire [11:0] dpi_meas_hact;
@@ -161,6 +165,8 @@ module top(
         .source_reset(source_reset),
         .exp_hact(expected_live_hact),
         .exp_vact(expected_live_vact),
+        .exp_htotal(expected_live_htotal),
+        .exp_min_vtotal(expected_live_min_vtotal),
         // DPI signals
         .dpi_vsync(DPI_VSYNC),
         .dpi_hsync(DPI_HSYNC),
@@ -796,6 +802,8 @@ module top(
         .frame_done(frame_done),
         .cfg_hact(cfg_hact),
         .cfg_vact(cfg_vact),
+        .cfg_htotal(cfg_htotal),
+        .cfg_vtotal(cfg_vtotal),
         .input_ctrl(input_ctrl),
         .input_status(input_status),
         .input_meas_hact(input_meas_hact),

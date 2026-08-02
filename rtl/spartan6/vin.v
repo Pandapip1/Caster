@@ -21,6 +21,8 @@ module vin(
     input  wire         source_reset,
     input  wire [11:0]  exp_hact,
     input  wire [11:0]  exp_vact,
+    input  wire [11:0]  exp_htotal,
+    input  wire [11:0]  exp_min_vtotal,
     // DPI signals
     input  wire         dpi_vsync,
     input  wire         dpi_hsync,
@@ -102,6 +104,7 @@ module vin(
 
     vin_dpi vin_dpi (
         .rst(rst),
+        .clk_reset(clk_internal),
         .dpi_vsync(dpi_vsync),
         .dpi_hsync(dpi_hsync),
         .dpi_pclk(dpi_pclk),
@@ -147,6 +150,8 @@ module vin(
         .de(v_dpi_de),
         .exp_hact(exp_hact),
         .exp_vact(exp_vact),
+        .exp_htotal(exp_htotal),
+        .exp_min_vtotal(exp_min_vtotal),
         .stable(dpi_stable),
         .supported(dpi_supported),
         .meas_hact(dpi_meas_hact),
@@ -165,6 +170,8 @@ module vin(
         .de(v_fpdlink_de),
         .exp_hact(exp_hact),
         .exp_vact(exp_vact),
+        .exp_htotal(exp_htotal),
+        .exp_min_vtotal(exp_min_vtotal),
         .stable(fpdlink_stable),
         .supported(fpdlink_supported),
         .meas_hact(fpdlink_meas_hact),

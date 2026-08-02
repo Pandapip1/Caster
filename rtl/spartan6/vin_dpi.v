@@ -16,6 +16,7 @@
 
 module vin_dpi(
     input  wire         rst,
+    input  wire         clk_reset,
     input  wire         dpi_vsync,
     input  wire         dpi_hsync,
     input  wire         dpi_pclk,
@@ -48,6 +49,23 @@ module vin_dpi(
         .I (dpi_pclk)
     );
 
+    reg [19:0] dcm_reset_counter = 20'd0;
+    reg dcm_reset_retry = 1'b1;
+    always @(posedge clk_reset or posedge rst) begin
+        if (rst) begin
+            dcm_reset_counter <= 20'd0;
+            dcm_reset_retry <= 1'b1;
+        end
+        else if (locked_int) begin
+            dcm_reset_counter <= 20'd0;
+            dcm_reset_retry <= 1'b0;
+        end
+        else begin
+            dcm_reset_counter <= dcm_reset_counter + 1'b1;
+            dcm_reset_retry <= (dcm_reset_counter[19:16] == 4'd0);
+        end
+    end
+
     // =========================================================================
     // CLOCK GENERATION (Source Synchronous)
     // =========================================================================
@@ -56,7 +74,7 @@ module vin_dpi(
         .CLKFX_DIVIDE          (8),       // CLKFX = input * (2/8) = 1/4 of input
         .CLKFX_MULTIPLY        (2),
         .CLKIN_DIVIDE_BY_2     ("FALSE"),
-        .CLKIN_PERIOD          (6.0),     // 166MHz max
+        .CLKIN_PERIOD          (9.4),     // 106.5 MHz HDMI EDID pixel clock
         .CLKOUT_PHASE_SHIFT    ("NONE"),
         .CLK_FEEDBACK          ("1X"),
         .DESKEW_ADJUST         ("SOURCE_SYNCHRONOUS"), // 0-skew capture
@@ -81,7 +99,7 @@ module vin_dpi(
         .PSDONE                (),
         .LOCKED                (locked_int),
         .STATUS                (status_int),
-        .RST                   (rst),
+        .RST                   (rst | dcm_reset_retry),
         .DSSEN                 (1'b0)
     );
 

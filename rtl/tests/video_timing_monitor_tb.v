@@ -18,6 +18,8 @@ module video_timing_monitor_tb;
     reg de;
     reg [11:0] exp_hact;
     reg [11:0] exp_vact;
+    reg [11:0] exp_htotal;
+    reg [11:0] exp_min_vtotal;
     wire stable;
     wire supported;
     wire [11:0] meas_hact;
@@ -35,6 +37,8 @@ module video_timing_monitor_tb;
         .de(de),
         .exp_hact(exp_hact),
         .exp_vact(exp_vact),
+        .exp_htotal(exp_htotal),
+        .exp_min_vtotal(exp_min_vtotal),
         .stable(stable),
         .supported(supported),
         .meas_hact(meas_hact),
@@ -102,6 +106,8 @@ module video_timing_monitor_tb;
             de = 1'b0;
             exp_hact = 12'd8;
             exp_vact = 12'd4;
+            exp_htotal = 12'd12;
+            exp_min_vtotal = 12'd6;
             repeat (4) tick();
             rst = 1'b0;
             lock = 1'b1;
@@ -156,6 +162,27 @@ module video_timing_monitor_tb;
         send_frame(7, 4, 12, 6);
         if (stable || supported || (stable_frames != 4'd1))
             fail("one bad frame resets stable counter");
+
+        reset_monitor();
+        send_frame(8, 4, 11, 6);
+        send_frame(8, 4, 11, 6);
+        send_frame(8, 4, 11, 6);
+        if (!stable || supported)
+            fail("wrong htotal is stable but unsupported");
+
+        reset_monitor();
+        send_frame(8, 4, 12, 5);
+        send_frame(8, 4, 12, 5);
+        send_frame(8, 4, 12, 5);
+        if (!stable || supported)
+            fail("short vtotal is stable but unsupported");
+
+        reset_monitor();
+        send_frame(8, 4, 12, 7);
+        send_frame(8, 4, 12, 7);
+        send_frame(8, 4, 12, 7);
+        if (!stable || !supported)
+            fail("longer vtotal remains supported");
 
         $display("video_timing_monitor_tb completed at time %0t", $time);
         $finish;
