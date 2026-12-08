@@ -200,7 +200,11 @@ module vin(
     );
 
     // Mux between 2 live inputs into the 1:2 FIFO.
-    wire vi_select = selected_fpdlink;
+    // The source select comes from the caster CSRs (EPDC clock domain):
+    // synchronised into the input pixel clock. The BUFGMUX selects take
+    // it directly.
+    wire vi_select;
+    wire vi_live;
     wire vi_vsync = vi_select ? v_fpdlink_vsync : v_dpi_vsync;
     wire vi_hsync = vi_select ? v_fpdlink_hsync : v_dpi_hsync; // HSYNC not used
     wire vi_de = vi_select ? v_fpdlink_de : v_dpi_de;
@@ -213,12 +217,19 @@ module vin(
     // Input clock mux
     wire vi_pclk;
     BUFGMUX iclk_mux (
-        .S(vi_select),
+        .S(selected_fpdlink),
         .I0(v_dpi_pclk),
         .I1(v_fpdlink_pclk),
         .O(vi_pclk)
     );
     //assign vi_pclk = v_fpdlink_pclk;
+
+    mu_dbsync #(.W(2)) vi_select_sync (
+        .iclk(v_pclk),
+        .in({selected_live, selected_fpdlink}),
+        .oclk(vi_pclk),
+        .out({vi_live, vi_select})
+    );
 
     // Input color mixer
     wire [15:0] vi_pixel;
@@ -247,7 +258,7 @@ module vin(
     // Live output clock mux
     wire live_halfpclk;
     BUFGMUX live_oclk_mux (
-        .S(vi_select),
+        .S(selected_fpdlink),
         .I0(v_dpi_halfpclk),
         .I1(v_fpdlink_halfpclk),
         .O(live_halfpclk)
@@ -282,7 +293,7 @@ module vin(
         // Write port
         .wr_clk(vi_pclk), // input wr_clk
         .din(vi_pixel), // input [7 : 0] din
-        .wr_en(selected_live && vi_wr_en), // input wr_en
+        .wr_en(vi_live && vi_wr_en), // input wr_en
         .full(fifo_full), // output full, error
         // Read port
         .rd_clk(v_pclk), // input rd_clk

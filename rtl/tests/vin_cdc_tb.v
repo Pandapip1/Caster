@@ -130,6 +130,16 @@ module vin_cdc_tb;
             uut.fpdlink_monitor.exp_htotal, uut.fpdlink_monitor.exp_min_vtotal})
     );
 
+    // Source select in the input pixel clock domain
+    vin_cdc_check #(.NAME("vi_select")) chk_vi_select (
+        .clk(uut.vi_pclk),
+        .d(uut.vi_select)
+    );
+    vin_cdc_check #(.NAME("vi_fifo wr_en")) chk_vi_wr_en (
+        .clk(uut.vi_fifo.wr_clk),
+        .d(uut.vi_fifo.wr_en)
+    );
+
     // The caster CSRs are written in the EPDC clock domain (v_pclk)
     task csr_write_exp;
         input [11:0] value;
@@ -139,6 +149,14 @@ module vin_cdc_tb;
             exp_vact <= ~value;
             exp_htotal <= value + 12'd1;
             exp_min_vtotal <= value ^ 12'h5a5;
+        end
+    endtask
+
+    task csr_write_source;
+        input [2:0] value;
+        begin
+            @(posedge v_pclk);
+            source_select <= value;
         end
     endtask
 
@@ -175,8 +193,22 @@ module vin_cdc_tb;
         for (i = 0; i < 200; i = i + 1)
             csr_write_exp(i * 12'd37);
 
+        // Source changes
+        for (i = 0; i < 60; i = i + 1) begin
+            csr_write_source(SRC_FPDLINK);
+            repeat (5) @(posedge v_pclk);
+            csr_write_source(SRC_INTERNAL);
+            repeat (3) @(posedge v_pclk);
+            csr_write_source(SRC_DPI);
+            repeat (4) @(posedge v_pclk);
+            csr_write_source(SRC_INTERNAL);
+            repeat (3) @(posedge v_pclk);
+        end
+
         check(chk_dpi_exp.violations, "dpi_monitor exp_*");
         check(chk_fpdlink_exp.violations, "fpdlink_monitor exp_*");
+        check(chk_vi_select.violations, "vi_select");
+        check(chk_vi_wr_en.violations, "vi_fifo wr_en");
         if (failed)
             $fatal(1);
 
