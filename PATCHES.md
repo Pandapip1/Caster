@@ -9,6 +9,6 @@ Each change is its own commit, also on a topic branch based on upstream de58ccf,
 | 7cf493e | fix/vin-cdc | vin: timing monitor reset (rst or loss of lock) released in the monitor clock | rtl/tests/test_vin_cdc.sh (3 + 3 violations before) |
 | 0d5b34a | fix/line-reverse-bram (d53f707) | line_reverse: registered read port per buffer, so both buffers map to block RAM | rtl/tests/test_line_reverse.sh (Yosys check fails before; behaviour unchanged) |
 | 73d0343 | fix/line-reverse-first-word (160270a) | line_reverse: every word of the line comes out, last to first (the first word was dropped and the last repeated) | rtl/tests/test_line_reverse.sh (line_reverse_tb fails before) |
-| 7c7b3d3 | fix/vin-dpi-pixel-width (566ac4c) | vin_dpi: dpi_pixel port 18 bits, as vin drives and vin_dpi reads | none beyond a warning-free elaboration in rtl/tests/test_vin_cdc.sh |
+| 7c7b3d3 + test | fix/vin-dpi-port-width (65bbaff; supersedes fix/vin-dpi-pixel-width) | vin_dpi: dpi_pixel port 18 bits, as vin drives and vin_dpi reads | rtl/tests/test_vin_dpi_ports.sh (fails before) |
 
 Nothing has been sent upstream.
