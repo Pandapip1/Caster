@@ -159,10 +159,29 @@ module vin(
         .out(exp_fpdlink)
     );
 
+    // Timing monitor resets: asserted by rst or loss of lock, released
+    // in the monitor clock.
+    wire dpi_monitor_arst = rst || !v_dpi_valid;
+    wire fpdlink_monitor_arst = rst || !v_fpdlink_valid;
+    reg [1:0] dpi_monitor_rst = 2'b11;
+    reg [1:0] fpdlink_monitor_rst = 2'b11;
+    always @(posedge v_dpi_pclk or posedge dpi_monitor_arst) begin
+        if (dpi_monitor_arst)
+            dpi_monitor_rst <= 2'b11;
+        else
+            dpi_monitor_rst <= {dpi_monitor_rst[0], 1'b0};
+    end
+    always @(posedge v_fpdlink_pclk or posedge fpdlink_monitor_arst) begin
+        if (fpdlink_monitor_arst)
+            fpdlink_monitor_rst <= 2'b11;
+        else
+            fpdlink_monitor_rst <= {fpdlink_monitor_rst[0], 1'b0};
+    end
+
     video_timing_monitor dpi_monitor (
         .clk(v_dpi_pclk),
-        .rst(rst),
-        .lock(v_dpi_valid),
+        .rst(dpi_monitor_rst[1]),
+        .lock(1'b1),
         .vsync(v_dpi_vsync),
         .hsync(v_dpi_hsync),
         .de(v_dpi_de),
@@ -181,8 +200,8 @@ module vin(
 
     video_timing_monitor fpdlink_monitor (
         .clk(v_fpdlink_pclk),
-        .rst(rst),
-        .lock(v_fpdlink_valid),
+        .rst(fpdlink_monitor_rst[1]),
+        .lock(1'b1),
         .vsync(v_fpdlink_vsync),
         .hsync(v_fpdlink_hsync),
         .de(v_fpdlink_de),

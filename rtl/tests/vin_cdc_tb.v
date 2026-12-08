@@ -130,6 +130,16 @@ module vin_cdc_tb;
             uut.fpdlink_monitor.exp_htotal, uut.fpdlink_monitor.exp_min_vtotal})
     );
 
+    // Reset of each timing monitor (rst || !lock), release only
+    vin_cdc_check #(.RELEASE_ONLY(1), .NAME("dpi_monitor reset")) chk_dpi_rst (
+        .clk(uut.dpi_monitor.clk),
+        .d(uut.dpi_monitor.rst || !uut.dpi_monitor.lock)
+    );
+    vin_cdc_check #(.RELEASE_ONLY(1), .NAME("fpdlink_monitor reset")) chk_fpdlink_rst (
+        .clk(uut.fpdlink_monitor.clk),
+        .d(uut.fpdlink_monitor.rst || !uut.fpdlink_monitor.lock)
+    );
+
     // Source select in the input pixel clock domain
     vin_cdc_check #(.NAME("vi_select")) chk_vi_select (
         .clk(uut.vi_pclk),
@@ -205,8 +215,19 @@ module vin_cdc_tb;
             repeat (3) @(posedge v_pclk);
         end
 
+        // Resets, each followed by the inputs locking again
+        for (i = 0; i < 24; i = i + 1) begin
+            #(97.3 + i * 13.1);
+            rst = 1'b1;
+            #150;
+            rst = 1'b0;
+            wait_locked();
+        end
+
         check(chk_dpi_exp.violations, "dpi_monitor exp_*");
         check(chk_fpdlink_exp.violations, "fpdlink_monitor exp_*");
+        check(chk_dpi_rst.violations, "dpi_monitor reset");
+        check(chk_fpdlink_rst.violations, "fpdlink_monitor reset");
         check(chk_vi_select.violations, "vi_select");
         check(chk_vi_wr_en.violations, "vi_fifo wr_en");
         if (failed)
