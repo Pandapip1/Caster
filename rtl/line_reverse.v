@@ -25,6 +25,9 @@ module line_reverse #(
     
     wire [BUFDEPTH-1:0] rdptr_next = rdptr - 'd1;
     wire [BUFDEPTH-1:0] wrptr_next = wrptr + 'd1;
+    // pix_out holds the word at rdptr_next; once taken, load the one below
+    wire pix_out_take = pix_out_valid && pix_out_ready;
+    wire [BUFDEPTH-1:0] rdaddr = pix_out_take ? (rdptr_next - 'd1) : rdptr_next;
     wire [PIXWIDTH-1:0] pix_in_r;
     generate // Should have been a for loop
         if (PIXWIDTH == 16) begin
@@ -45,14 +48,14 @@ module line_reverse #(
         if (pix_in_en && !wr_buffer)
             buf0[wrptr] <= pix_in_r;
         if (rd_buffer_valid)
-            buf0_q <= buf0[rdptr_next];
+            buf0_q <= buf0[rdaddr];
     end
 
     always @(posedge clk) begin
         if (pix_in_en && wr_buffer)
             buf1[wrptr] <= pix_in_r;
         if (rd_buffer_valid)
-            buf1_q <= buf1[rdptr_next];
+            buf1_q <= buf1[rdaddr];
     end
 
     always @(posedge clk) begin
@@ -75,16 +78,17 @@ module line_reverse #(
         if (rd_buffer_valid) begin
             pix_out_valid <= 1'b1;
             buf_q_sel <= rd_buffer;
-            if (pix_out_valid && pix_out_ready)
+            if (pix_out_take) begin
                 rdptr <= rdptr_next;
-
-            if (rdptr_next == 'd0) begin
-                rdptr <= width;
-                if (rd_buffer) begin
-                    buf1_valid <= 'd0;
-                end
-                else begin
-                    buf0_valid <= 'd0;
+                if (rdptr_next == 'd0) begin
+                    rdptr <= width;
+                    pix_out_valid <= 1'b0;
+                    if (rd_buffer) begin
+                        buf1_valid <= 'd0;
+                    end
+                    else begin
+                        buf0_valid <= 'd0;
+                    end
                 end
             end
         end

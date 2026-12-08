@@ -75,9 +75,8 @@ module line_reverse_tb;
                 if (line > 0) begin
                     if (!pix_out_valid)
                         fail("pix_out_valid low during the next line");
-                    // Previous line from its end: the last word twice, the
-                    // first word not at all
-                    src = (i == 0) ? (WIDTH - 1) : (WIDTH - i);
+                    // Previous line from its last word to its first
+                    src = WIDTH - 1 - i;
                     if (pix_out !== reversed(pixel(line - 1, src)))
                         fail("pix_out is not the previous line reversed");
                 end
