@@ -141,6 +141,24 @@ module vin(
     assign dpi_present = v_dpi_valid;
     assign fpdlink_present = v_fpdlink_valid;
 
+    // The expected timing comes from the caster CSRs (EPDC clock domain).
+    // Quasi-static: synchronised bit by bit into each monitor clock, like
+    // the other configuration buses (top.v).
+    wire [47:0] exp_dpi;
+    wire [47:0] exp_fpdlink;
+    mu_dbsync #(.W(48)) exp_dpi_sync (
+        .iclk(v_pclk),
+        .in({exp_hact, exp_vact, exp_htotal, exp_min_vtotal}),
+        .oclk(v_dpi_pclk),
+        .out(exp_dpi)
+    );
+    mu_dbsync #(.W(48)) exp_fpdlink_sync (
+        .iclk(v_pclk),
+        .in({exp_hact, exp_vact, exp_htotal, exp_min_vtotal}),
+        .oclk(v_fpdlink_pclk),
+        .out(exp_fpdlink)
+    );
+
     video_timing_monitor dpi_monitor (
         .clk(v_dpi_pclk),
         .rst(rst),
@@ -148,10 +166,10 @@ module vin(
         .vsync(v_dpi_vsync),
         .hsync(v_dpi_hsync),
         .de(v_dpi_de),
-        .exp_hact(exp_hact),
-        .exp_vact(exp_vact),
-        .exp_htotal(exp_htotal),
-        .exp_min_vtotal(exp_min_vtotal),
+        .exp_hact(exp_dpi[47:36]),
+        .exp_vact(exp_dpi[35:24]),
+        .exp_htotal(exp_dpi[23:12]),
+        .exp_min_vtotal(exp_dpi[11:0]),
         .stable(dpi_stable),
         .supported(dpi_supported),
         .meas_hact(dpi_meas_hact),
@@ -168,10 +186,10 @@ module vin(
         .vsync(v_fpdlink_vsync),
         .hsync(v_fpdlink_hsync),
         .de(v_fpdlink_de),
-        .exp_hact(exp_hact),
-        .exp_vact(exp_vact),
-        .exp_htotal(exp_htotal),
-        .exp_min_vtotal(exp_min_vtotal),
+        .exp_hact(exp_fpdlink[47:36]),
+        .exp_vact(exp_fpdlink[35:24]),
+        .exp_htotal(exp_fpdlink[23:12]),
+        .exp_min_vtotal(exp_fpdlink[11:0]),
         .stable(fpdlink_stable),
         .supported(fpdlink_supported),
         .meas_hact(fpdlink_meas_hact),
