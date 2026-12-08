@@ -1,0 +1,13 @@
+# Changes on branch `ours` (fork of https://gitlab.com/zephray/Caster at de58ccf)
+
+Each change is its own commit, also on a topic branch based on upstream de58ccf, for sending upstream.
+
+| Commit | Branch | Change | Test |
+|---|---|---|---|
+| 3f553d4 | fix/vin-cdc | vin: expected timing CSRs synchronised into the timing monitor clocks | rtl/tests/test_vin_cdc.sh (41 setup / hold violations before) |
+| d64955d | fix/vin-cdc | vin: source select synchronised into the input pixel clock (data mux, vi_fifo write enable) | rtl/tests/test_vin_cdc.sh (13 violations before) |
+| 7cf493e | fix/vin-cdc | vin: timing monitor reset (rst or loss of lock) released in the monitor clock | rtl/tests/test_vin_cdc.sh (3 + 3 violations before) |
+| 874248c | fix/vin-cdc | constraint.ucf: TIG between clk_epdc and the input pixel clock | none, not run through ISE |
+| be46096 | fix/line-reverse-bram (d53f707) | line_reverse: registered read port per buffer, so both buffers map to block RAM | rtl/tests/test_line_reverse.sh (Yosys check fails before; behaviour unchanged) |
+
+Nothing has been sent upstream.
