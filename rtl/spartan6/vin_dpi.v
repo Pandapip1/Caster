@@ -21,7 +21,7 @@ module vin_dpi(
     input  wire         dpi_hsync,
     input  wire         dpi_pclk,
     input  wire         dpi_de,
-    input  wire [23:0]  dpi_pixel,
+    input  wire [17:0]  dpi_pixel,
     output reg          v_vsync,
     output reg          v_hsync,
     output wire         v_pclk,      // 1/2 dpi_pclk's frequency
