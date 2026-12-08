@@ -8,7 +8,7 @@ module line_reverse #(
     input wire [PIXWIDTH-1:0] pix_in,
     input wire pix_in_en,
     input wire pix_out_ready,
-    output reg [PIXWIDTH-1:0] pix_out,
+    output wire [PIXWIDTH-1:0] pix_out,
     output reg pix_out_valid
 );
     localparam MAXWIDTH = 1 << BUFDEPTH;
@@ -34,13 +34,30 @@ module line_reverse #(
         end
     endgenerate
 
+    // One registered read port per buffer, mux after the registers, so
+    // that both buffers map to block RAM
+    reg [PIXWIDTH-1:0] buf0_q;
+    reg [PIXWIDTH-1:0] buf1_q;
+    reg buf_q_sel;
+    assign pix_out = buf_q_sel ? buf1_q : buf0_q;
+
+    always @(posedge clk) begin
+        if (pix_in_en && !wr_buffer)
+            buf0[wrptr] <= pix_in_r;
+        if (rd_buffer_valid)
+            buf0_q <= buf0[rdptr_next];
+    end
+
+    always @(posedge clk) begin
+        if (pix_in_en && wr_buffer)
+            buf1[wrptr] <= pix_in_r;
+        if (rd_buffer_valid)
+            buf1_q <= buf1[rdptr_next];
+    end
+
     always @(posedge clk) begin
         // WR
         if (pix_in_en) begin
-            if (wr_buffer)
-                buf1[wrptr] <= pix_in_r;
-            else
-                buf0[wrptr] <= pix_in_r;
             wrptr <= wrptr_next;
             if (wrptr_next == width) begin
                 wrptr <= 'd0;
@@ -57,10 +74,7 @@ module line_reverse #(
         // RD
         if (rd_buffer_valid) begin
             pix_out_valid <= 1'b1;
-            if (rd_buffer)
-                pix_out <= buf1[rdptr_next];
-            else
-                pix_out <= buf0[rdptr_next];
+            buf_q_sel <= rd_buffer;
             if (pix_out_valid && pix_out_ready)
                 rdptr <= rdptr_next;
 
